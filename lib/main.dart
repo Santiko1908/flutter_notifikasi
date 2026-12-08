@@ -5,7 +5,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'firebase_options.dart';
 import 'fcm_token_card.dart';
-import 'notification_sevice.dart';
+import 'notification_service.dart';
+import 'screens/dashboard_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -61,7 +62,7 @@ class AuthWrapper extends StatelessWidget {
         }
 
         if (snapshot.hasData) {
-          return UserInfoScreen(user: snapshot.data!);
+          return DashboardScreen(user: snapshot.data!);
         }
 
         return const LoginScreen();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'firebase_options.dart';
 import 'notification_detail_screen.dart';
+import 'services/local_notification_store.dart';
 
 /// Navigator global untuk membuka halaman detail notifikasi.
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -14,16 +16,23 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 /// HANDLER BACKGROUND / TERMINATED
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   debugPrint('[FCM] Pesan BACKGROUND: ${message.messageId}');
   debugPrint('[FCM] Data: ${message.data}');
+  await NotificationService._storeFcmMessage(message);
 }
 
 class NotificationService {
   NotificationService._();
 
   static final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  static final StreamController<RemoteMessage> _foregroundMessageController =
+      StreamController<RemoteMessage>.broadcast();
+
+  static Stream<RemoteMessage> get onForegroundMessage =>
+      _foregroundMessageController.stream;
 
   static final FlutterLocalNotificationsPlugin _localNotif =
       FlutterLocalNotificationsPlugin();
@@ -82,12 +91,17 @@ class NotificationService {
     });
 
     // 5. FOREGROUND: pesan masuk saat aplikasi dibuka.
-    FirebaseMessaging.onMessage.listen(_showForegroundNotification);
+    FirebaseMessaging.onMessage.listen((message) async {
+      await _storeFcmMessage(message);
+      await _showForegroundNotification(message);
+      _foregroundMessageController.add(message);
+    });
 
     // 6. BACKGROUND: notifikasi diklik.
-    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) async {
       debugPrint('[FCM] Dibuka dari BACKGROUND');
 
+      await _storeFcmMessage(message);
       _openDetail(_messageToMap(message));
     });
 
@@ -97,6 +111,7 @@ class NotificationService {
     if (initialMessage != null) {
       debugPrint('[FCM] Dibuka dari kondisi MATI');
 
+      await _storeFcmMessage(initialMessage);
       _openDetail(_messageToMap(initialMessage));
     }
 
@@ -138,6 +153,14 @@ class NotificationService {
       ),
       payload: jsonEncode(_messageToMap(message)),
     );
+  }
+
+  static Future<void> _storeFcmMessage(RemoteMessage message) async {
+    try {
+      await LocalNotificationStore.saveMessage(message);
+    } catch (e) {
+      debugPrint('[FCM] Gagal menyimpan notifikasi lokal: $e');
+    }
   }
 
   /// Menggabungkan title, body, dan data notifikasi.
