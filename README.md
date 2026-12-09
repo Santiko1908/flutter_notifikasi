@@ -1,8 +1,12 @@
 Tugas Flutter — Firebase Authentication dan Notifikasi
 Identitas	Keterangan
+
 Nama	Angger Santiko
+
 NIM	1124160099
+
 Kelas	TI SE M
+
 Deskripsi
 
 belajar1 adalah aplikasi Android yang dibuat dengan Flutter dan Firebase. Pengguna masuk menggunakan email dan kata sandi melalui Firebase Authentication. Aplikasi menerima notifikasi dari Firebase Cloud Messaging (FCM), baik yang dikirim langsung dari Firebase Console maupun yang dikirim dari backend (POST /api/notifications). Saat notifikasi diketuk, aplikasi membuka halaman Detail Notifikasi.
